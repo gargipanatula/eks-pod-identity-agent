@@ -25,6 +25,7 @@ func goodConfig() test.TokenConfig {
 		Iat:    now,
 		Nbf:    now,
 		Overrides: map[string]interface{}{
+			"aud":           expectedAudience,
 			"sub":           "system:serviceaccount:default:my-sa",
 			"kubernetes.io": fullK8sClaim(),
 		},
@@ -42,17 +43,16 @@ func parseToken(t *testing.T, tokenString string) *jwt.Token {
 
 func TestValidateClaims(t *testing.T) {
 	tests := []struct {
-		name               string
-		token              string
-		endpointOverridden bool
-		wantErr            bool
+		name    string
+		token   string
+		wantErr bool
 	}{
-		{"all valid", test.CreateToken(t, goodConfig()), true, false},
+		{"all valid", test.CreateToken(t, goodConfig()), false},
 		{"bad kid only", test.CreateToken(t, func() test.TokenConfig {
 			c := goodConfig()
 			c.HeaderOverrides = map[string]interface{}{"kid": "INVALID"}
 			return c
-		}()), true, true},
+		}()), true},
 		{"bad k8s claims only", test.CreateToken(t, func() test.TokenConfig {
 			c := goodConfig()
 			c.Overrides["kubernetes.io"] = map[string]interface{}{
@@ -60,32 +60,27 @@ func TestValidateClaims(t *testing.T) {
 				// missing serviceaccount and pod
 			}
 			return c
-		}()), true, true},
+		}()), true},
 		{"wrong audience rejected", test.CreateToken(t, func() test.TokenConfig {
 			c := goodConfig()
 			c.Overrides["aud"] = "wrong-audience"
 			return c
-		}()), false, true},
-		{"wrong audience accepted when endpoint overridden", test.CreateToken(t, func() test.TokenConfig {
+		}()), true},
+		{"missing audience rejected", test.CreateToken(t, func() test.TokenConfig {
 			c := goodConfig()
-			c.Overrides["aud"] = "wrong-audience"
+			c.Overrides["aud"] = nil // nil deletes the claim
 			return c
-		}()), true, false},
+		}()), true},
 		{"multiple audiences rejected", test.CreateToken(t, func() test.TokenConfig {
 			c := goodConfig()
 			c.Overrides["aud"] = []interface{}{expectedAudience, "https://other.example"}
 			return c
-		}()), false, true},
-		{"multiple audiences accepted when endpoint overridden", test.CreateToken(t, func() test.TokenConfig {
-			c := goodConfig()
-			c.Overrides["aud"] = []interface{}{expectedAudience, "https://other.example"}
-			return c
-		}()), true, false},
+		}()), true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			parsed := parseToken(t, tc.token)
-			tv := &TokenValidator{EndpointOverridden: tc.endpointOverridden}
+			tv := &TokenValidator{}
 			err := tv.ValidateClaims(context.Background(), parsed)
 			if tc.wantErr && err == nil {
 				t.Fatal("expected error, got nil")

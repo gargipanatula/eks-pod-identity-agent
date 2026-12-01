@@ -170,12 +170,11 @@ func TestValidateToken(t *testing.T) {
 	}
 
 	tests := []struct {
-		name               string
-		token              string
-		cacheKey           *rsa.PublicKey // public key cached for signature verification
-		jwksSource         jwksProvider
-		endpointOverridden bool
-		wantErr            bool
+		name       string
+		token      string
+		cacheKey   *rsa.PublicKey // public key cached for signature verification
+		jwksSource jwksProvider
+		wantErr    bool
 	}{
 		{
 			name:    "empty token returns error",
@@ -244,29 +243,12 @@ func TestValidateToken(t *testing.T) {
 			jwksSource: &noopJWKSProvider{},
 			wantErr:    true,
 		},
-		{
-			name: "wrong audience accepted when endpoint overridden",
-			token: test.CreateSignedToken(t, signingKey, test.TokenConfig{
-				Expiry: now.Add(time.Hour),
-				Iat:    now,
-				Nbf:    now,
-				Overrides: map[string]interface{}{
-					"aud":           "custom.audience.com",
-					"sub":           "system:serviceaccount:default:my-sa",
-					"kubernetes.io": fullK8sClaim(),
-				},
-			}),
-			cacheKey:           &signingKey.PublicKey,
-			jwksSource:         &noopJWKSProvider{},
-			endpointOverridden: true,
-			wantErr:            false,
-		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			g := NewWithT(t)
-			tv := &TokenValidator{EndpointOverridden: tc.endpointOverridden, jwksSource: tc.jwksSource}
+			tv := &TokenValidator{jwksSource: tc.jwksSource}
 			if tc.cacheKey != nil {
 				tv.keys.Store(keyCache{test.DefaultKid: {key: tc.cacheKey, alg: "RS256"}})
 			}
