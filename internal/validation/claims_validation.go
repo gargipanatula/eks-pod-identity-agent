@@ -38,12 +38,8 @@ func (tv *TokenValidator) ValidateClaims(ctx context.Context, token *jwt.Token) 
 	if err := validateKubernetesClaims(ctx, claims); err != nil {
 		return err
 	}
-	if !tv.EndpointOverridden {
-		// Only enforce audience when using the default EKS Auth service. Custom
-		// delegates (via --endpoint) may expect tokens with a different audience.
-		if err := validateAudience(claims); err != nil {
-			return err
-		}
+	if err := validateAudience(claims); err != nil {
+		return err
 	}
 
 	return nil
