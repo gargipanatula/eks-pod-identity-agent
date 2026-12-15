@@ -35,13 +35,12 @@ type EksCredentialHandler struct {
 }
 
 type EksCredentialHandlerOpts struct {
-	Cfg                aws.Config
-	ClusterName        string
-	CredentialRenewal  time.Duration
-	MaxCacheSize       int
-	RefreshQPS         int
-	EndpointOverridden bool
-	EnableIMDS         bool
+	Cfg               aws.Config
+	ClusterName       string
+	CredentialRenewal time.Duration
+	MaxCacheSize      int
+	RefreshQPS        int
+	EnableIMDS        bool
 	// CredentialRetriever, when set, is used as is, so callers can share one
 	// cache, and every field but ClusterName is then ignored. When nil, the
 	// handler builds its own with NewCredentialManager.
@@ -105,9 +104,6 @@ func NewCredentialManager(ctx context.Context, opts EksCredentialHandlerOpts) Cr
 	tv, err := validation.NewTokenValidator(ctx)
 	if err != nil {
 		log.Infof("failed to initialize token validator: %v", err)
-	}
-	if tv != nil {
-		tv.EndpointOverridden = opts.EndpointOverridden
 	}
 
 	return newCredentialManager(ctx, opts, credcache.Opts{}, credentialsRetriever, authSvc, tv)

@@ -150,13 +150,12 @@ func createServers(ctx context.Context, cfg aws.Config) ([]runnable, error) {
 	}
 
 	credentialOpts := handlers.EksCredentialHandlerOpts{
-		Cfg:                cfg,
-		ClusterName:        clusterName,
-		CredentialRenewal:  maxCredentialRenewal,
-		MaxCacheSize:       maxCacheSize,
-		RefreshQPS:         refreshQps,
-		EndpointOverridden: overrideEksAuthEndpoint != "",
-		EnableIMDS:         enableIMDSCredentials,
+		Cfg:               cfg,
+		ClusterName:       clusterName,
+		CredentialRenewal: maxCredentialRenewal,
+		MaxCacheSize:      maxCacheSize,
+		RefreshQPS:        refreshQps,
+		EnableIMDS:        enableIMDSCredentials,
 	}
 	workloadIdentityOpts := newWorkloadIdentityServerOpts(cfg)
 	wiClients, err := buildSharedCredentialManager(ctx, &credentialOpts, &workloadIdentityOpts)
